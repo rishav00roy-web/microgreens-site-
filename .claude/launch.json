@@ -1,0 +1,12 @@
+﻿{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "microgreens",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "C:/Users/User/Documents/antigravity/optimistic-oppenheimer", "run", "dev"],
+      "port": 3000,
+      "autoPort": true
+    }
+  ]
+}

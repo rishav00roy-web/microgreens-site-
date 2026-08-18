@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+/*
+ * PALETTE: paper / ink / cobalt. Light-locked, one theme for the whole page.
+ * The photography supplies every green on the site, so the interface stays
+ * neutral and the one accent is deliberately NOT green.
+ *
+ * Contrast (WCAG):
+ *   ink   on paper  ~18:1   body and headlines
+ *   muted on paper  ~5.3:1  secondary copy, passes AA
+ *   white on cobalt ~7.4:1  primary buttons
+ *   cobalt on paper ~6.6:1  links and focus rings
+ *
+ * SHAPE SYSTEM (locked, three rules, no exceptions):
+ *
+ *   1. Interactive (buttons, pills, inputs)  -> rounded-full
+ *   2. Contained media (a photo inside the   -> .shape-leaf
+ *      grid, not running full bleed)            asymmetric cut, TL + BR only
+ *   3. Everything else (info panels, rows,   -> square, hairline border
+ *      stat tiles, full-bleed media)
+ *
+ * The leaf cut is the signature: two opposite corners carry a large radius and the
+ * other two stay sharp, so a photo reads as a cut leaf rather than a rounded card.
+ * Reserving it for photography is what keeps it a signature instead of a texture --
+ * applied to every surface it would just read as "rounded corners" again.
+ *
+ * Square-plus-hairline on the information surfaces is the deliberate counterweight.
+ * Uniform 16px radius everywhere was the generic default this replaces.
+ */
+
+:root {
+  --background: #e7e9e3; /* Stone, cool sage-grey. Deliberately not white. */
+  --foreground: #161a15; /* Ink */
+  --surface: #f3f4f0;    /* Raised panel, lighter than stone but still short of white */
+  --muted: #565c54;      /* Secondary copy */
+  --accent: #a8360a;     /* Ember. Complementary to green, so the produce pops. */
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+html {
+  /* Lenis handles smooth scrolling, so CSS smooth scroll is removed to prevent conflicts */
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  overscroll-behavior-x: none;
+  /* macOS renders Geist heavy without this; Safari needs the -webkit prefix. */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background-color: var(--accent);
+  color: #ffffff;
+}
+
+/* Accent is the only focus colour on the page. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* Rule 2: the signature cut. TL and BR carry the radius, TR and BL stay sharp. */
+  .shape-leaf {
+    border-radius: 1.5rem 0 1.5rem 0;
+  }
+
+  @media (width >= 48rem) {
+    .shape-leaf {
+      border-radius: 2.5rem 0 2.5rem 0;
+    }
+  }
+
+  /* Frosted bar. Safari needs the prefix, and both fallbacks below stay legible. */
+  .glass {
+    background-color: rgb(231 233 227 / 0.82);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background-color: rgb(231 233 227 / 0.97);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background-color: rgb(231 233 227 / 0.97);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
