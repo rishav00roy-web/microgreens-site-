@@ -1,21 +1,21 @@
 import { Hero } from "@/components/Hero";
 import { ValueProp } from "@/components/ValueProp";
 import { ProductShowcase } from "@/components/ProductShowcase";
-import { Plans } from "@/components/Plans";
+import { Mixes } from "@/components/Mixes";
 import { Quotes } from "@/components/Quotes";
-import { DeliveryCta } from "@/components/DeliveryCta";
+import { ContactPanel } from "@/components/ContactPanel";
 import { Footer } from "@/components/Footer";
 
 export default function Home() {
   // No flex wrapper here: it fights the GSAP pin spacer in ProductShowcase.
   return (
-    <main className="min-h-screen">
+    <main id="main" className="min-h-screen">
       <Hero />
       <ValueProp />
       <ProductShowcase />
-      <Plans />
+      <Mixes />
       <Quotes />
-      <DeliveryCta />
+      <ContactPanel />
       <Footer />
     </main>
   );

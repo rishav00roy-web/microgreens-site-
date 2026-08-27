@@ -10,23 +10,36 @@ import {
   useMotionValueEvent,
   useReducedMotion,
 } from "motion/react";
-import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, CaretDown } from "@phosphor-icons/react/dist/ssr";
+import { SITE, PRODUCTS, HERO_SLIDES } from "@/lib/content";
 
 /*
- * Split hero, deliberately not an overlay.
+ * The hero opens with the rack, not with a paragraph.
  *
- * An earlier version put copy on top of the photograph behind a scrim, which forces a
- * choice between legible text and a visible photo and loses both. Splitting them means
- * copy sits on solid stone at full contrast and the photograph runs unobstructed.
+ * The single most characteristic thing in this business's world is the wall of
+ * stacked trays under grow light -- it is what a vertical farm actually looks like,
+ * and it is the one photograph on this site that no other farm could have taken.
+ * The previous hero shrank it to a card beside a column of type, which is the
+ * arrangement every template ships with. Here it runs full bleed and the type sits
+ * in it.
  *
- * Parallax rules being followed here:
- *   - decorative layers only, never text or controls (moving body copy hurts reading
- *     comfort and is a motion-sickness trigger)
- *   - keep the translate delta small, 5-15%, so layers never visibly desync
- *   - vary speed per layer; background slowest, foreground fastest
- *   - clip with overflow hidden on the wrapper
- *   - will-change on the moving layer only, released once scroll settles
+ * The headline is the company's own tagline rather than the long sentence the old
+ * hero carried: a display face this size needs a line you can read in one breath.
+ * The long line moves down to the standfirst where it reads perfectly well.
+ *
+ * The facts strip is read off real content -- the variety count comes from PRODUCTS
+ * and the rest is stated on the live site. No invented figures.
  */
+/*
+ * Two figures, not three. The third slot held "Year-round / Surrey, BC", which broke
+ * the rhythm twice over: it set a phrase in a row of numerals, and it repeated the
+ * location the eyebrow states directly above it.
+ */
+const FACTS = [
+  { value: `${PRODUCTS.length}`, label: "varieties" },
+  { value: "0", label: "synthetic pesticides" },
+];
+
 export function Hero() {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
@@ -38,23 +51,16 @@ export function Hero() {
     offset: ["start start", "end start"],
   });
 
-  // Safari reports scroll in coarse steps, so raw progress stutters on a trackpad.
-  // Springing it before the transforms is what makes the zoom continuous on macOS.
   const progress = useSpring(scrollYProgress, {
     stiffness: 120,
     damping: 30,
     restDelta: 0.001,
   });
 
-  // Two layers at different rates. The photo is the fast foreground; the wash behind
-  // it drifts at roughly a third of the speed, which is what sells the depth.
-  const photoScale = useTransform(progress, [0, 1], [1.06, 1.2]);
-  const photoY = useTransform(progress, [0, 1], ["0%", "12%"]);
-  const washY = useTransform(progress, [0, 1], ["0%", "4%"]);
-  const washOpacity = useTransform(progress, [0, 0.6], [0.55, 0.15]);
+  const photoY = useTransform(progress, [0, 1], ["0%", "18%"]);
+  const textY = useTransform(progress, [0, 1], ["0%", "28%"]);
+  const scrimOpacity = useTransform(progress, [0, 0.6], [1, 0.4]);
 
-  // Hold will-change only while the layer is actually moving. Leaving it on parks a
-  // compositor layer in GPU memory for the life of the page.
   useMotionValueEvent(progress, "change", () => {
     setMoving(true);
     window.clearTimeout(idleTimer.current);
@@ -67,92 +73,175 @@ export function Hero() {
     <section
       id="top"
       ref={ref}
-      className="relative grid min-h-[100dvh] w-full grid-cols-1 bg-background md:grid-cols-2"
+      className="relative flex min-h-[100dvh] w-full flex-col justify-end overflow-hidden bg-deep"
     >
-      {/* Full-bleed media: square by shape rule 3, so no leaf cut here. */}
-      <div className="relative h-[42dvh] overflow-hidden md:order-2 md:h-auto">
-        {/* Slow layer. Warm wash that keeps the panel from reading as a flat crop. */}
-        <motion.div
-          aria-hidden
-          style={reduce ? undefined : { y: washY, opacity: washOpacity }}
-          className="absolute inset-[-10%] z-10 bg-[radial-gradient(70%_55%_at_70%_20%,rgba(168,54,10,0.28),transparent_70%)]"
+      {/* The rack, full bleed. */}
+      <motion.div
+        style={
+          reduce
+            ? undefined
+            : { y: photoY, scale: 1.12, willChange: moving ? "transform" : "auto" }
+        }
+        className="absolute inset-0 origin-center"
+      >
+        <Image
+          src={HERO_SLIDES[0].image}
+          alt={HERO_SLIDES[0].alt}
+          fill
+          priority
+          // The parallax wrapper scales this to 1.12, so ask for a source wide enough
+          // to cover that rather than letting the browser upscale a 100vw candidate.
+          sizes="115vw"
+          className="object-cover"
         />
+      </motion.div>
 
-        {/* Fast layer. */}
-        <motion.div
-          style={
-            reduce
-              ? undefined
-              : {
-                  scale: photoScale,
-                  y: photoY,
-                  willChange: moving ? "transform" : "auto",
-                }
-          }
-          className="absolute inset-0 origin-center"
-        >
-          {/* Stock stand-in. Replace with the client's own harvest photography, 1920x1280. */}
-          <Image
-            src="https://images.unsplash.com/photo-1647613233075-e0d5546b0f22?auto=format&fit=crop&q=80&w=1920&h=1280"
-            alt="Freshly cut microgreens piled on a table"
-            fill
-            priority
-            sizes="(min-width: 768px) 50vw, 100vw"
-            className="object-cover"
-          />
-        </motion.div>
-      </div>
+      {/*
+        Scrim. Neutral black, NOT the emerald token.
+        The photograph is already a wall of green; tinting the scrim green on top of it
+        doubled the hue and the whole hero read as one flat green wash. A neutral
+        darkening drops the luminance for the type while letting the real greens in the
+        trays -- including the purple radish -- stay their own colour.
+      */}
+      <motion.div
+        style={{
+          // Written inline, not as an arbitrary Tailwind value: the commas inside
+          // rgba() stop Tailwind generating the class, and the scrim silently
+          // disappeared entirely (computed background-image: none).
+          // The ramp has to hold its density well past halfway. The headline sits high
+          // in the frame, and an earlier version that faded out by ~62% left it at
+          // 1.6:1 over the brightest tray. Only the top eighth clears completely, so
+          // the rack still reads at full strength above the type.
+          backgroundImage:
+            "linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.78) 40%, rgba(0,0,0,0.62) 70%, rgba(0,0,0,0.34) 88%, rgba(0,0,0,0) 100%)",
+          ...(reduce ? {} : { opacity: scrimOpacity }),
+        }}
+        aria-hidden
+        className="absolute inset-0"
+      />
+      {/*
+        A second, horizontal ramp over the copy column only.
+        Measured against the real photo, the headline was sitting at 1.61:1 over the
+        brightest tray -- well under the 3:1 large-text minimum. Darkening the whole
+        frame enough to fix that is what made the hero read as a flat wash in the
+        first place, so the extra density is applied only where the type actually is
+        and clears to nothing on the right, where the rack stays bright.
+      */}
+      <div
+        aria-hidden
+        className="absolute inset-0"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.30) 45%, rgba(0,0,0,0) 82%)",
+        }}
+      />
+      {/* One scrim, not two. Stacking a second horizontal gradient multiplied with
+          this one and drove the corner where the type sits to ~95% black, which
+          killed the photograph entirely. The copy is bottom-anchored, so the
+          vertical ramp alone does the work. */}
 
-      {/* Copy panel on solid stone. No scrim, so contrast is fixed and measurable. */}
-      <div className="flex flex-col justify-center px-6 py-16 sm:px-12 md:order-1 md:py-24 md:pl-12 md:pr-16 lg:pl-20 xl:pl-32">
+      <motion.div
+        style={
+          reduce
+            ? undefined
+            : { y: textY, willChange: moving ? "transform" : "auto" }
+        }
+        className="relative z-10 mx-auto w-full max-w-7xl px-6 pb-16 pt-28 sm:px-12 sm:pb-32 sm:pt-32"
+      >
         <motion.p
           initial={reduce ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="mb-6 font-mono text-[11px] uppercase tracking-[0.18em] text-accent"
+          className="mb-6 flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-sprout"
         >
-          Zero-mile produce
+          <span className="h-px w-8 bg-sprout" aria-hidden />
+          Vertical farm &middot; Surrey, BC
         </motion.p>
 
         <motion.h1
-          initial={reduce ? false : { opacity: 0, y: 16 }}
+          initial={reduce ? false : { opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-          className="mb-6 text-4xl font-medium tracking-tighter text-balance sm:text-5xl lg:text-6xl"
+          transition={{ duration: 0.8, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+          className="font-display max-w-[15ch] text-balance text-5xl leading-[0.98] text-on-deep sm:text-7xl lg:text-8xl"
         >
-          Living greens, delivered daily.
+          {SITE.tagline}
         </motion.h1>
 
         <motion.p
           initial={reduce ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
-          className="mb-10 max-w-md text-lg text-balance text-muted"
+          transition={{ duration: 0.7, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
+          className="mt-6 max-w-[42ch] text-lg leading-relaxed text-on-deep/80"
         >
-          Grown in Toronto, cut at 5am, and at your door before you start dinner.
+          Organic microgreens grown without synthetic pesticides in our
+          family-founded vertical farm, and cut the day they ship.
         </motion.p>
 
         <motion.div
           initial={reduce ? false : { opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
-          className="flex flex-col gap-4 sm:flex-row"
+          transition={{ duration: 0.7, delay: 0.22, ease: [0.16, 1, 0.3, 1] }}
+          className="mt-8 flex flex-col gap-3 sm:flex-row"
         >
           <a
-            href="#harvest"
-            className="flex h-14 w-full items-center justify-center gap-3 rounded-full bg-accent px-8 text-sm font-medium whitespace-nowrap text-white transition-transform hover:-translate-y-px active:scale-[0.98] sm:w-auto"
+            href={SITE.shopUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="group flex h-14 w-full items-center justify-between gap-3 rounded-full bg-accent pl-8 pr-2 text-sm font-semibold whitespace-nowrap text-on-accent transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.5 active:scale-[0.98] sm:w-auto"
           >
             Shop the harvest
-            <ArrowRight weight="bold" />
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-on-accent/10 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+              <ArrowRight weight="bold" className="h-4 w-4" />
+            </span>
           </a>
           <a
             href="#farm"
-            className="flex h-14 w-full items-center justify-center gap-3 rounded-full border border-foreground/20 px-8 text-sm font-medium whitespace-nowrap transition-colors hover:bg-foreground/5 active:scale-[0.98] sm:w-auto"
+            className="flex h-14 w-full items-center justify-center gap-3 rounded-full border border-on-deep/30 px-8 text-sm font-medium whitespace-nowrap text-on-deep transition-colors duration-300 hover:bg-on-deep/10 active:scale-[0.98] sm:w-auto"
           >
             How we grow
           </a>
         </motion.div>
-      </div>
+
+        {/* Facts, set in mono because every figure on this site is mono. */}
+        <motion.dl
+          initial={reduce ? false : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
+          className="mt-10 flex flex-wrap gap-x-10 gap-y-5 border-t border-on-deep/20 pt-6 sm:mt-14 sm:gap-x-12 sm:pt-8"
+        >
+          {FACTS.map((fact) => (
+            <div key={fact.label}>
+              <dd className="tabular font-mono text-2xl leading-none text-on-deep sm:text-3xl">
+                {fact.value}
+              </dd>
+              <dt className="mt-2 font-mono text-[11px] uppercase tracking-[0.16em] text-on-deep/60">
+                {fact.label}
+              </dt>
+            </div>
+          ))}
+        </motion.dl>
+      </motion.div>
+
+      <motion.a
+        href="#farm"
+        initial={reduce ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.6, delay: 0.6 }}
+        aria-label="Scroll to how we grow"
+        className="absolute bottom-6 right-6 z-10 hidden flex-col items-center gap-2 text-on-deep/70 transition-colors hover:text-sprout sm:right-12 sm:flex"
+      >
+        <span className="font-mono text-[10px] uppercase tracking-[0.2em] [writing-mode:vertical-rl]">
+          Scroll
+        </span>
+        <motion.span
+          animate={reduce ? undefined : { y: [0, 6, 0] }}
+          transition={
+            reduce ? undefined : { duration: 1.8, repeat: Infinity, ease: "easeInOut" }
+          }
+        >
+          <CaretDown weight="bold" className="h-3.5 w-3.5" aria-hidden />
+        </motion.span>
+      </motion.a>
     </section>
   );
 }

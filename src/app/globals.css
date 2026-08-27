@@ -1,15 +1,26 @@
 @import "tailwindcss";
 
 /*
- * PALETTE: paper / ink / cobalt. Light-locked, one theme for the whole page.
- * The photography supplies every green on the site, so the interface stays
- * neutral and the one accent is deliberately NOT green.
+ * PALETTE: sampled from the logo, not invented.
+ *
+ * The brand mark is built from three greens -- a deep emerald (#007040) that carries
+ * most of the artwork, a fresh grass green (#80C040) in the leaves, and a mid green
+ * between them. Those are the real brand colours, so the site is built from them
+ * rather than from a palette chosen next to the logo.
+ *
+ * The ground is a warm ivory rather than the old cool grey stone. That one change is
+ * what stops the page reading as washed out: grey drains a produce brand, warm paper
+ * makes the greens look edible. Ink is a deep forest green rather than near-black,
+ * so even the body copy carries the brand hue.
  *
  * Contrast (WCAG):
- *   ink   on paper  ~18:1   body and headlines
- *   muted on paper  ~5.3:1  secondary copy, passes AA
- *   white on cobalt ~7.4:1  primary buttons
- *   cobalt on paper ~6.6:1  links and focus rings
+ *   ink     on ivory   ~12.6:1  body and headlines
+ *   muted   on ivory    ~5.1:1  secondary copy, passes AA
+ *   emerald on ivory    ~5.7:1  links, eyebrows, figures
+ *   white   on emerald  ~6.3:1  primary buttons
+ *
+ * --sprout (#80C040) is ~2:1 on ivory. It is a DECORATIVE colour only: rules, dots,
+ * and accents on the dark bands. Never body text on a light ground.
  *
  * SHAPE SYSTEM (locked, three rules, no exceptions):
  *
@@ -19,35 +30,54 @@
  *   3. Everything else (info panels, rows,   -> square, hairline border
  *      stat tiles, full-bleed media)
  *
- * The leaf cut is the signature: two opposite corners carry a large radius and the
- * other two stay sharp, so a photo reads as a cut leaf rather than a rounded card.
- * Reserving it for photography is what keeps it a signature instead of a texture --
- * applied to every surface it would just read as "rounded corners" again.
+ * The leaf cut is the signature cut: two opposite corners carry a large radius and
+ * the other two stay sharp, so a photo reads as a cut leaf rather than a rounded card.
  *
- * Square-plus-hairline on the information surfaces is the deliberate counterweight.
- * Uniform 16px radius everywhere was the generic default this replaces.
+ * THE TRAY (.tray) holds produce. Every product photograph is shot on white, so the
+ * card is white and a grass-green light bar sits along its top edge -- a seeding tray
+ * under a grow light. Reserved for produce, which is what keeps it a signature.
  */
 
 :root {
-  --background: #e7e9e3; /* Stone, cool sage-grey. Deliberately not white. */
-  --foreground: #161a15; /* Ink */
-  --surface: #f3f4f0;    /* Raised panel, lighter than stone but still short of white */
-  --muted: #565c54;      /* Secondary copy */
-  --accent: #a8360a;     /* Ember. Complementary to green, so the produce pops. */
+  --background: #f5f4eb; /* Warm ivory. Deliberately not grey, and not cold white. */
+  --foreground: #0d3324; /* Deep forest ink. Even the body copy carries the brand hue. */
+  --surface: #ffffff;    /* Raised panel, lifts cleanly off the ivory */
+  --surface-2: #edece1;  /* Recessed fill, hover */
+  --muted: #5a6b5e;      /* Sage, secondary copy */
+  --accent: #007040;     /* Brand emerald, straight off the logo */
+  --on-accent: #ffffff;
+  --sprout: #80c040;     /* Brand grass green. Decorative only on light. */
+  --deep: #0b2e1f;       /* Dark emerald band, closes the page */
+  --on-deep: #eff2e9;
+  --tray: #ffffff;
+  --on-tray: #0d3324;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --color-on-accent: var(--on-accent);
+  --color-sprout: var(--sprout);
+  --color-deep: var(--deep);
+  --color-on-deep: var(--on-deep);
+  --color-tray: var(--tray);
+  --color-on-tray: var(--on-tray);
+  --font-sans: var(--font-work-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-display: var(--font-grass), ui-serif, Georgia, serif;
 }
 
 html {
   /* Lenis handles smooth scrolling, so CSS smooth scroll is removed to prevent conflicts */
+
+  /* The nav is fixed, so an anchor jump or a keyboard focus landing near the top of a
+     section would sit underneath it. Padding the scroll port by the bar height plus a
+     little air keeps the focused element visible (WCAG 2.4.11 Focus Not Obscured). */
+  scroll-padding-top: 5.5rem;
 }
 
 body {
@@ -55,7 +85,6 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   overscroll-behavior-x: none;
-  /* macOS renders Geist heavy without this; Safari needs the -webkit prefix. */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
@@ -63,7 +92,7 @@ body {
 
 ::selection {
   background-color: var(--accent);
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 /* Accent is the only focus colour on the page. */
@@ -77,6 +106,22 @@ body {
     text-wrap: balance;
   }
 
+  /*
+   * Grass is a high-contrast display serif with very thin hairlines. Two consequences
+   * it needs handling for: it only earns its keep at display sizes, and its natural
+   * sidebearings are loose, so display copy is tracked in slightly.
+   */
+  .font-display {
+    font-family: var(--font-grass), ui-serif, Georgia, serif;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+  }
+
+  /* Every figure on this site is mono and tabular, so columns of numbers line up. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
   /* Rule 2: the signature cut. TL and BR carry the radius, TR and BL stay sharp. */
   .shape-leaf {
     border-radius: 1.5rem 0 1.5rem 0;
@@ -88,23 +133,98 @@ body {
     }
   }
 
+  /*
+   * Rule: the lit tray. A white card for produce with a grass-green light bar along
+   * the top edge. The glow is a pseudo-element so it never affects layout.
+   */
+  .tray {
+    position: relative;
+    background-color: var(--tray);
+    color: var(--on-tray);
+    isolation: isolate;
+    box-shadow: 0 1px 2px rgb(13 51 36 / 0.04), 0 8px 24px -12px rgb(13 51 36 / 0.12);
+  }
+
+  .tray::before {
+    content: "";
+    position: absolute;
+    inset-inline: 12%;
+    top: 0;
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, var(--sprout), transparent);
+    z-index: 1;
+  }
+
+  .tray::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 40%;
+    background: linear-gradient(180deg, rgb(128 192 64 / 0.08), transparent);
+    pointer-events: none;
+    z-index: 1;
+  }
+
   /* Frosted bar. Safari needs the prefix, and both fallbacks below stay legible. */
   .glass {
-    background-color: rgb(231 233 227 / 0.82);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    backdrop-filter: blur(20px) saturate(180%);
+    background-color: rgb(245 244 235 / 0.8);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
   }
+
+  /* Hide scrollbar for horizontal carousel while keeping scroll functional */
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+/*
+ * Paper tooth. Very light on a light ground -- just enough to stop the ivory reading
+ * as flat digital fill. Fixed and pointer-events-none so it never repaints on scroll.
+ */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Keyboard users get a real way past the nav. */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+}
+
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 999px;
+  background-color: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass {
-    background-color: rgb(231 233 227 / 0.97);
+    background-color: rgb(245 244 235 / 0.97);
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .glass {
-    background-color: rgb(231 233 227 / 0.97);
+    background-color: rgb(245 244 235 / 0.97);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
